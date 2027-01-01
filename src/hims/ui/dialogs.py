@@ -9,6 +9,7 @@ from typing import Any, Callable
 
 from ..db import DatabaseError, SqlServerRepository, coerce_column_value
 from ..models import ColumnMeta
+from .icon_utils import apply_window_icon
 
 
 class RecordEditorDialog(tk.Toplevel):
@@ -39,6 +40,7 @@ class RecordEditorDialog(tk.Toplevel):
         self.title(f"{action_label} — [{schema_name}].[{table_name}]")
         self.geometry("620x540")
         self.minsize(500, 400)
+        apply_window_icon(self)
         self.transient(parent.winfo_toplevel())
         self.grab_set()
 

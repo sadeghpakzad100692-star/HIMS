@@ -18,6 +18,7 @@ from ..models import (
     save_workspace,
 )
 from .crud_window import TableCrudWindow
+from .icon_utils import apply_window_icon
 from .view_window import ViewGridWindow
 
 
@@ -40,6 +41,7 @@ class HimsMainWindow(tk.Tk):
         self.title(f"HIMS v{__version__} — رابط دسکتاپ مدیریت و کار با SQL Server")
         self.geometry("1080x760")
         self.minsize(900, 640)
+        apply_window_icon(self, default=True)
 
         self._setup_styles()
         self._init_vars()

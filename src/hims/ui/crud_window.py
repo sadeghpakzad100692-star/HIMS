@@ -11,6 +11,7 @@ from typing import Any, Callable
 from ..db import DatabaseError, SqlServerRepository
 from ..models import ColumnMeta, ManagedTableConfig
 from .dialogs import RecordEditorDialog
+from .icon_utils import apply_window_icon
 
 
 class TableCrudWindow(tk.Toplevel):
@@ -45,6 +46,7 @@ class TableCrudWindow(tk.Toplevel):
         self.title(f"مدیریت CRUD جدول — {table_cfg.label} ({table_cfg.full_name})")
         self.geometry("1020x640")
         self.minsize(780, 500)
+        apply_window_icon(self)
 
         self.search_var = tk.StringVar(value=initial_search)
         self.per_page_var = tk.IntVar(value=25)

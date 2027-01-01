@@ -1,5 +1,9 @@
 English | [فارسی](README.fa.md)
 
+<p align="center">
+  <img src="src/hims/assets/hims.png" alt="HIMS Icon" width="128" height="128">
+</p>
+
 # HIMS — SQL Server Desktop Manager, CRUD Client & View Editor
 
 [![Build HIMS Executables & Run Tests](https://github.com/sadeghpakzad100692-star/HIMS/actions/workflows/build-executable.yml/badge.svg)](https://github.com/sadeghpakzad100692-star/HIMS/actions/workflows/build-executable.yml)

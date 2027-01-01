@@ -12,6 +12,7 @@ from ..db import DatabaseError, SqlServerRepository
 from ..models import ColumnMeta, ManagedTableConfig, ManagedViewConfig
 from .crud_window import TableCrudWindow
 from .dialogs import RecordEditorDialog
+from .icon_utils import apply_window_icon
 
 
 class ViewGridWindow(tk.Toplevel):
@@ -43,6 +44,7 @@ class ViewGridWindow(tk.Toplevel):
         )
         self.geometry("1060x660")
         self.minsize(820, 520)
+        apply_window_icon(self)
 
         self.search_var = tk.StringVar(value="")
         self.per_page_var = tk.IntVar(value=25)

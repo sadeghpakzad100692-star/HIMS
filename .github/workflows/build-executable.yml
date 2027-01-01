@@ -53,12 +53,14 @@ jobs:
             os_label: windows-x64
             artifact_name: HIMS-windows-x64
             binary_name: HIMS-windows-x64
-            extra_flags: "--windowed"
+            add_data_sep: ";"
+            extra_flags: "--windowed --icon src/hims/assets/hims.ico"
             exe_ext: ".exe"
           - os: ubuntu-latest
             os_label: linux-x64
             artifact_name: HIMS-linux-x64
             binary_name: HIMS-linux-x64
+            add_data_sep: ":"
             extra_flags: ""
             exe_ext: ""
 
@@ -93,6 +95,7 @@ jobs:
             ${{ matrix.extra_flags }} \
             --name "${{ matrix.binary_name }}" \
             --paths src \
+            --add-data "src/hims/assets${{ matrix.add_data_sep }}hims/assets" \
             --hidden-import tkinter \
             --hidden-import tkinter.ttk \
             --hidden-import tkinter.scrolledtext \
