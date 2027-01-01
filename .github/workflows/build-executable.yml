@@ -1,0 +1,136 @@
+name: Build HIMS Executables & Run Tests
+
+on:
+  push:
+    branches:
+      - main
+      - "feat/*"
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Run Pytest Suite
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Linux system libraries for Tkinter & pyodbc
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-tk unixodbc-dev xvfb
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyodbc pytest
+
+      - name: Run pytest with headless display
+        run: xvfb-run -a pytest -v
+
+  build:
+    name: Build Executable (${{ matrix.os_label }})
+    needs: test
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            os_label: windows-x64
+            artifact_name: HIMS-windows-x64
+            binary_name: HIMS-windows-x64
+            extra_flags: "--windowed"
+            exe_ext: ".exe"
+          - os: ubuntu-latest
+            os_label: linux-x64
+            artifact_name: HIMS-linux-x64
+            binary_name: HIMS-linux-x64
+            extra_flags: ""
+            exe_ext: ""
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Linux system libraries for Tkinter & pyodbc
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-tk unixodbc-dev
+
+      - name: Install PyInstaller and dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller pyodbc
+          pip install -e .
+
+      - name: Build standalone HIMS executable with PyInstaller
+        shell: bash
+        run: |
+          pyinstaller \
+            --noconfirm \
+            --clean \
+            --onefile \
+            ${{ matrix.extra_flags }} \
+            --name "${{ matrix.binary_name }}" \
+            --paths src \
+            --hidden-import tkinter \
+            --hidden-import tkinter.ttk \
+            --hidden-import tkinter.scrolledtext \
+            --hidden-import tkinter.filedialog \
+            --hidden-import tkinter.messagebox \
+            --hidden-import pyodbc \
+            run.py
+
+      - name: Smoke-test built executable
+        shell: bash
+        run: |
+          "./dist/${{ matrix.binary_name }}${{ matrix.exe_ext }}" --check
+          "./dist/${{ matrix.binary_name }}${{ matrix.exe_ext }}" --version
+
+      - name: Upload executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: dist/${{ matrix.binary_name }}${{ matrix.exe_ext }}
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download built executables
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Create GitHub Release with executables
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/HIMS-windows-x64/HIMS-windows-x64.exe
+            artifacts/HIMS-linux-x64/HIMS-linux-x64
+          generate_release_notes: true
