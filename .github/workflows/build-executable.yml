@@ -51,15 +51,11 @@ jobs:
         include:
           - os: windows-latest
             os_label: windows-x64
-            artifact_name: HIMS-windows-x64
-            binary_name: HIMS-windows-x64
             add_data_sep: ";"
             extra_flags: "--windowed --icon src/hims/assets/hims.ico"
             exe_ext: ".exe"
           - os: ubuntu-latest
             os_label: linux-x64
-            artifact_name: HIMS-linux-x64
-            binary_name: HIMS-linux-x64
             add_data_sep: ":"
             extra_flags: ""
             exe_ext: ""
@@ -72,6 +68,20 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+
+      - name: Resolve project version & executable filename
+        id: meta
+        shell: bash
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            APP_VERSION="${GITHUB_REF_NAME}"
+          else
+            APP_VERSION="v$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          fi
+          BINARY_NAME="HIMS-${APP_VERSION}-${{ matrix.os_label }}"
+          echo "version=${APP_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "binary_name=${BINARY_NAME}" >> "$GITHUB_OUTPUT"
+          echo "Resolved executable: ${BINARY_NAME}${{ matrix.exe_ext }}"
 
       - name: Install Linux system libraries for Tkinter & pyodbc
         if: runner.os == 'Linux'
@@ -93,7 +103,7 @@ jobs:
             --clean \
             --onefile \
             ${{ matrix.extra_flags }} \
-            --name "${{ matrix.binary_name }}" \
+            --name "${{ steps.meta.outputs.binary_name }}" \
             --paths src \
             --add-data "src/hims/assets${{ matrix.add_data_sep }}hims/assets" \
             --hidden-import tkinter \
@@ -107,14 +117,14 @@ jobs:
       - name: Smoke-test built executable
         shell: bash
         run: |
-          "./dist/${{ matrix.binary_name }}${{ matrix.exe_ext }}" --check
-          "./dist/${{ matrix.binary_name }}${{ matrix.exe_ext }}" --version
+          "./dist/${{ steps.meta.outputs.binary_name }}${{ matrix.exe_ext }}" --check
+          "./dist/${{ steps.meta.outputs.binary_name }}${{ matrix.exe_ext }}" --version
 
       - name: Upload executable artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.artifact_name }}
-          path: dist/${{ matrix.binary_name }}${{ matrix.exe_ext }}
+          name: ${{ steps.meta.outputs.binary_name }}
+          path: dist/${{ steps.meta.outputs.binary_name }}${{ matrix.exe_ext }}
           if-no-files-found: error
 
   release:
@@ -134,6 +144,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            artifacts/HIMS-windows-x64/HIMS-windows-x64.exe
-            artifacts/HIMS-linux-x64/HIMS-linux-x64
+            artifacts/HIMS-*-windows-x64/*.exe
+            artifacts/HIMS-*-linux-x64/HIMS-*
           generate_release_notes: true
